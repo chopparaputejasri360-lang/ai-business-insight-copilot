@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Business Insight Copilot</title>
+<style>
+:root{--bg:#0b1120;--card:#111827;--line:#243044;--text:#e5e7eb;--muted:#94a3b8;--accent:#8b5cf6;--accent2:#06b6d4;--good:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:radial-gradient(circle at top right,#312e81,transparent 38%),var(--bg);color:var(--text)}
+main{max-width:1220px;margin:auto;padding:38px 20px 60px}.badge{display:inline-block;padding:7px 13px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));font-weight:800}
+h1{font-size:clamp(34px,6vw,62px);line-height:1.02;margin:18px 0 12px}.sub{color:var(--muted);font-size:18px;max-width:820px}
+.panel{background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:20px;padding:22px;margin:20px 0;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.upload{border:2px dashed #475569;text-align:center;padding:34px}.upload.drag{border-color:var(--accent2);background:#172033}
+button,.filelabel{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:white;font-weight:800;cursor:pointer;display:inline-block}
+button.secondary{background:#1f2937;border:1px solid var(--line)}input[type=file]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:15px}.kpi{background:#0f172a;border:1px solid var(--line);border-radius:16px;padding:18px}.kpi .label{color:var(--muted)}.kpi .value{font-size:29px;font-weight:900;margin-top:7px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}canvas{width:100%;height:320px;background:#0f172a;border-radius:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:11px;border-bottom:1px solid var(--line);text-align:left}.muted{color:var(--muted)}
+.ask{display:flex;gap:10px;flex-wrap:wrap}.ask input{flex:1;min-width:260px;background:#0f172a;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:13px}
+.answer{background:#0f172a;border-left:4px solid var(--accent2);padding:16px;border-radius:12px;margin-top:14px;white-space:pre-wrap}
+li{margin:9px 0}.pill{display:inline-block;background:#1e293b;border:1px solid var(--line);padding:6px 10px;border-radius:999px;margin:4px}
+</style></head><body><main>
+<span class="badge">AI + Data Analytics + Business Intelligence</span>
+<h1>AI Business Insight Copilot</h1>
+<p class="sub">Upload a CSV file to generate KPIs, data-quality checks, charts, business insights and natural-language answers — directly in your browser. Your file stays on your device.</p>
+<section class="panel upload" id="drop">
+<h2>Upload your business data</h2><p class="muted">Drag and drop a CSV file here, or choose one from your device.</p>
+<label class="filelabel" for="file">Choose CSV File</label><input id="file" type="file" accept=".csv,text/csv">
+<button class="secondary" id="sample">Load Sample Sales Data</button>
+<p class="muted" id="status">Sample data contains 3,000 synthetic retail orders.</p></section>
+<section class="panel"><h2>Key Performance Indicators</h2><div class="grid" id="kpis"><p class="muted">Load data to generate KPIs.</p></div></section>
+<div class="two"><section class="panel"><h2>Revenue by Category / Group</h2><canvas id="bar" width="700" height="420"></canvas></section>
+<section class="panel"><h2>Monthly Revenue Trend</h2><canvas id="line" width="700" height="420"></canvas></section></div>
+<div class="two"><section class="panel"><h2>AI Business Insights</h2><ul id="insights"><li class="muted">Insights will appear after data is loaded.</li></ul></section>
+<section class="panel"><h2>Data Quality Report</h2><div id="quality" class="muted">No data loaded yet.</div></section></div>
+<section class="panel"><h2>Ask Your Data</h2><p class="muted">Try: “Which region has highest profit?”, “Total revenue by category”, “Average discount”, “How many orders?”</p>
+<div class="ask"><input id="question" placeholder="Ask a business question..."><button id="askBtn">Ask Copilot</button></div>
+<div class="answer" id="answer">Load the sample data, then ask a question.</div></section>
+<section class="panel"><h2>Detected Columns</h2><div id="columns"><span class="muted">No columns yet.</span></div>
+<p><button id="download">Download Insight Report</button></p></section>
+</main>
+<script>
+let rows=[],columns=[],numericCols=[],dateCol=null,groupCol=null,lastReport='';
+const $=id=>document.getElementById(id);
+function parseCSV(text){const out=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c=='"'&&quoted&&n=='"'){cell+='"';i++}else if(c=='"'){quoted=!quoted}else if(c==','&&!quoted){row.push(cell);cell=''}else if((c=='\n'||c=='\r')&&!quoted){if(c=='\r'&&n=='\n')i++;row.push(cell);if(row.some(x=>x!==''))out.push(row);row=[];cell=''}else cell+=c}if(cell||row.length){row.push(cell);out.push(row)}const head=out.shift().map(x=>x.trim());return{columns:head,rows:out.map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||'').trim()])))}} 
+function num(v){const n=Number(String(v).replace(/[₹,$%]/g,''));return Number.isFinite(n)?n:null}
+function money(v){if(Math.abs(v)>=10000000)return '₹'+(v/10000000).toFixed(2)+' Cr';if(Math.abs(v)>=100000)return '₹'+(v/100000).toFixed(2)+' Lakh';return '₹'+v.toLocaleString('en-IN',{maximumFractionDigits:0})}
+function sum(col){return rows.reduce((a,r)=>a+(num(r[col])||0),0)}function avg(col){const vals=rows.map(r=>num(r[col])).filter(v=>v!==null);return vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0}
+function findCol(words){return columns.find(c=>words.some(w=>c.toLowerCase().includes(w)))}
+function groupSum(g,m){const map={};rows.forEach(r=>{const k=r[g]||'Unknown';map[k]=(map[k]||0)+(num(r[m])||0)});return Object.entries(map).sort((a,b)=>b[1]-a[1])}
+function drawBar(data){const c=$('bar'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#e5e7eb';x.font='16px Arial';if(!data.length){x.fillText('No chart data',30,50);return}const max=Math.max(...data.map(d=>d[1]));data.slice(0,7).forEach((d,i)=>{const y=35+i*52,w=(c.width-260)*d[1]/max;x.fillStyle='#e5e7eb';x.fillText(String(d[0]).slice(0,18),20,y+20);x.fillStyle=i%2?'#06b6d4':'#8b5cf6';x.fillRect(190,y,w,28);x.fillStyle='#e5e7eb';x.fillText(money(d[1]),200+w,y+20)})}
+function drawLine(){const c=$('line'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const rev=findCol(['revenue','sales','amount']);if(!dateCol||!rev){x.fillStyle='#e5e7eb';x.font='16px Arial';x.fillText('Date/revenue columns not detected',30,50);return}const map={};rows.forEach(r=>{const d=new Date(r[dateCol]);if(!isNaN(d)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');map[k]=(map[k]||0)+(num(r[rev])||0)}});const data=Object.entries(map).sort();const max=Math.max(...data.map(d=>d[1]));x.strokeStyle='#06b6d4';x.lineWidth=4;x.beginPath();data.forEach((d,i)=>{const px=45+i*(c.width-80)/Math.max(1,data.length-1),py=c.height-55-(d[1]/max)*(c.height-110);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.fillStyle='#e5e7eb';x.font='14px Arial';data.forEach((d,i)=>{if(i%2==0)x.fillText(d[0],35+i*(c.width-80)/Math.max(1,data.length-1),c.height-20)})}
+function analyse(name){numericCols=columns.filter(c=>rows.slice(0,100).filter(r=>num(r[c])!==null).length>70);dateCol=columns.find(c=>/date|month/i.test(c));groupCol=findCol(['category','region','segment','channel','city','product'])||columns.find(c=>!numericCols.includes(c));
+const rev=findCol(['revenue','sales','amount']),profit=findCol(['profit']),cust=findCol(['customer']),discount=findCol(['discount']),rating=findCol(['rating']);
+const cards=[['Rows Analysed',rows.length.toLocaleString()]];if(rev)cards.push(['Total Revenue',money(sum(rev))]);if(profit)cards.push(['Total Profit',money(sum(profit))]);if(cust)cards.push(['Unique Customers',new Set(rows.map(r=>r[cust])).size.toLocaleString()]);if(discount)cards.push(['Average Discount',avg(discount).toFixed(1)+'%']);if(rating)cards.push(['Average Rating',avg(rating).toFixed(2)+' / 5']);
+$('kpis').innerHTML=cards.map(c=>`<div class="kpi"><div class="label">${c[0]}</div><div class="value">${c[1]}</div></div>`).join('');
+const grouped=rev&&groupCol?groupSum(groupCol,rev):[];drawBar(grouped);drawLine();
+let insights=[];if(grouped.length)insights.push(`<b>${grouped[0][0]}</b> is the top ${groupCol} with ${money(grouped[0][1])} revenue.`);if(profit&&rev)insights.push(`Overall profit margin is <b>${(sum(profit)/sum(rev)*100).toFixed(1)}%</b>.`);if(discount)insights.push(`Average discount is <b>${avg(discount).toFixed(1)}%</b>; compare discount depth with margin before increasing offers.`);if(rating)insights.push(`Average customer rating is <b>${avg(rating).toFixed(2)}/5</b>.`);insights.push('Prioritise the strongest group for growth, then investigate weak groups for pricing, assortment or service issues.');
+$('insights').innerHTML=insights.map(x=>`<li>${x}</li>`).join('');
+let missing=0;columns.forEach(c=>missing+=rows.filter(r=>!r[c]).length);const seen=new Set();let dup=0;rows.forEach(r=>{const k=JSON.stringify(r);if(seen.has(k))dup++;seen.add(k)});const score=Math.max(0,100-(missing/(rows.length*columns.length)*100)-Math.min(20,dup/rows.length*100));
+$('quality').innerHTML=`<p><b>Data quality score:</b> ${score.toFixed(1)} / 100</p><p>Missing cells: ${missing}</p><p>Duplicate rows: ${dup}</p><p>Numeric columns detected: ${numericCols.length}</p>`;
+$('columns').innerHTML=columns.map(c=>`<span class="pill">${c}</span>`).join('');$('status').textContent=`Loaded ${name}: ${rows.length.toLocaleString()} rows and ${columns.length} columns.`;
+lastReport=`AI Business Insight Copilot Report\nFile: ${name}\nRows: ${rows.length}\nColumns: ${columns.join(', ')}\nData quality score: ${score.toFixed(1)}/100\nInsights:\n`+insights.map(x=>'- '+x.replace(/<[^>]+>/g,'')).join('\n');}
+async function loadText(text,name){const parsed=parseCSV(text);columns=parsed.columns;rows=parsed.rows;analyse(name)}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(f)loadText(await f.text(),f.name)});
+$('sample').onclick=async()=>{const r=await fetch('data/sample_sales.csv');loadText(await r.text(),'sample_sales.csv')};
+const drop=$('drop');['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',async ev=>{const f=ev.dataTransfer.files[0];if(f)loadText(await f.text(),f.name)});
+function answerQuestion(){if(!rows.length)return $('answer').textContent='Please load data first.';const q=$('question').value.toLowerCase();const metric=numericCols.find(c=>q.includes(c.toLowerCase()))||findCol(q.includes('profit')?['profit']:q.includes('discount')?['discount']:q.includes('rating')?['rating']:['revenue','sales','amount']);const group=columns.find(c=>q.includes(c.toLowerCase())&&c!==metric)||groupCol;
+if(q.includes('how many')||q.includes('orders')||q.includes('rows'))return $('answer').textContent=`There are ${rows.length.toLocaleString()} rows/orders in the loaded data.`;
+if(metric&&(q.includes('average')||q.includes('avg')))return $('answer').textContent=`Average ${metric} is ${avg(metric).toFixed(2)}.`;
+if(metric&&group&&(q.includes('by')||q.includes('highest')||q.includes('top')||q.includes('which'))){const data=groupSum(group,metric);return $('answer').textContent=data.slice(0,7).map((d,i)=>`${i+1}. ${d[0]} — ${money(d[1])}`).join('\n')}
+if(metric)return $('answer').textContent=`Total ${metric} is ${money(sum(metric))}.`;
+$('answer').textContent='I could not match that question to the detected columns. Try asking about revenue, profit, discount, rating, orders, category or region.'}
+$('askBtn').onclick=answerQuestion;$('question').addEventListener('keydown',e=>{if(e.key=='Enter')answerQuestion()});
+$('download').onclick=()=>{const blob=new Blob([lastReport||'Load data first.'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='business-insight-report.txt';a.click()};
+</script></body></html>
